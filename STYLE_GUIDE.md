@@ -21,6 +21,8 @@ errors, and transform state together throughout the calculation.
 - Use `getaxis`, `setaxis`/`set_axis`, `set_units`, `name`, and properties when
   the task concerns coordinates or metadata. Do not drill into `.data` to
   recover information already available through these interfaces.
+- Use `nddata_instance["axisname"]` to get (and to manipulate in place!!)
+  the axis information.  Always use this over `setaxis` or `getaxis`
 - Native reductions and peak/region selection should come before NumPy
   reductions, manual index searches, or masks built from extracted data.
   Check whether `argmin`/`argmax` returns coordinates or indices for the call

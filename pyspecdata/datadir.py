@@ -11,6 +11,7 @@ import configparser
 import platform
 import importlib
 import subprocess
+from shlex import quote
 from difflib import get_close_matches
 from .general_functions import process_kwargs, strm
 import logging
@@ -1029,22 +1030,20 @@ def getDATADIR(*args, **kwargs):
                         target_dir = d / Path(*exp_type_path.parts)
                         mkdir_hint = " (under datadir)"
                     message = (
-                        "even after walking the whole data directory, I can't"
-                        + " find a match for "
-                        + exp_type
-                        + ".  If that's really a directory that exists on a"
-                        + " remote server, etc, then you should add the empty"
-                        + " directory to your local file structure, somewhere"
-                        + " where it's findable by pyspecdata (listed in your"
-                        + " pyspecdata config file) -- i.e. mkdir -p "
-                        + str(target_dir)
-                        + mkdir_hint
+                        f"No data directory found for {exp_type!r}. To create"
+                        f" the missing local directory{mkdir_hint}, run:\n"
+                        f"mkdir -p -- {quote(str(target_dir))}"
                     )
                     print(message)
-                    prompt = input(
-                        "Would you like pyspecdata to create this directory"
-                        " for you? [y/N]: "
-                    ).strip()
+                    try:
+                        prompt = input(
+                            "Would you like pyspecdata to create this directory"
+                            " for you? [y/N]: "
+                        ).strip()
+                    except (EOFError, NotImplementedError):
+                        # IPython's StdinNotImplementedError subclasses
+                        # NotImplementedError.
+                        raise ValueError(message) from None
                     if prompt.lower() in {"y", "yes"}:
                         target_dir.mkdir(parents=True, exist_ok=True)
                         pyspec_config.set_setting(

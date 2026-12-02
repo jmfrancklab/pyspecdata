@@ -102,7 +102,6 @@ else:
 # it gives weird figures in the pdf
 plt.rc("image", aspect="auto", interpolation="nearest")
 # rcParams['text.usetex'] = True
-plt.rc("font", family="Arial")  # I need this to render unicode
 plt.rcParams["xtick.direction"] = "out"
 plt.rcParams["ytick.direction"] = "out"
 # rcParams['ytick.major.size'] = 12
