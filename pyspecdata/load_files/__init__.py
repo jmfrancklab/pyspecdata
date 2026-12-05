@@ -436,6 +436,9 @@ def find_file(
     )
     # search_filename will raise an error if it can't find anything even after
     # checking remotely
+    # E-scan/WinEPR writes a .lag file next to the .spc/.par pair; it isn't
+    # needed to load the spectrum, so ignore it
+    files = [j for j in files if not j.lower().endswith(".lag")]
     data = None
     while data is None and len(files) > 0:
         filename = files.pop(-1)

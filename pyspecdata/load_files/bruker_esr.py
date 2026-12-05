@@ -488,7 +488,7 @@ def winepr(filename, dimname="", exp_type=None):
     v = winepr_load_acqu(filename_par)
     # {{{ use the parameters to determine the axes
     xpoints = v["RES"]
-    ypoints = len(data) / xpoints
+    ypoints = len(data) // xpoints
     if ypoints > 1:
         if ypoints != v["REY"]:
             raise RuntimeError("I thought REY was the indirect dim, guess not")
@@ -532,9 +532,12 @@ def winepr(filename, dimname="", exp_type=None):
 # SINGLE_USE_EXCEPTION
 def winepr_load_acqu(filename):
     "Load the parameters for the winepr filename"
-    with open(filename, "rU") as fp:  # the U automatically converts dos format
+    # text mode uses universal newlines, which handles the CR-only
+    # terminators that E-scan/WinEPR writes
+    with open(filename, "r") as fp:
         lines = fp.readlines()
-    line_re = re.compile(r"([_A-Za-z0-9]+) +(.*)")
+    # some keys (e.g. XYUN) have an empty value
+    line_re = re.compile(r"([_A-Za-z0-9]+) *(.*)")
     lines = list(map(lambda x: x.rstrip(), lines))
     # lines = [j.rstrip('\n') for j in lines] # because it's just \n, even on
     # windows
