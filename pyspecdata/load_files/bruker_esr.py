@@ -514,6 +514,7 @@ def winepr(filename, dimname="", exp_type=None):
         data.reorder([b0_texstr, dimname])
     else:
         data.labels([b0_texstr], [xlabels])
+    data.set_units(b0_texstr, v.get("XXUN", "G"))
     # }}}
     # {{{ use the parameters to rescale the data
     rg = v["RRG"]
