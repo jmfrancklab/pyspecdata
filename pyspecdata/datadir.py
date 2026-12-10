@@ -627,18 +627,7 @@ def genconfig():
                 target_edit.setText(chosen)
                 target_edit.setCursorPosition(0)
                 if name_edit is not None and name_edit.text().strip() == "":
-                    chosen_path = Path(chosen)
-                    chosen_parts = list(chosen_path.parts)
-                    if chosen_path.anchor:
-                        chosen_parts = chosen_parts[1:]
-                    if len(chosen_parts) >= 2:
-                        inferred_exp_type = PureWindowsPath(
-                            *chosen_parts[-2:]
-                        ).as_posix()
-                    elif len(chosen_parts) == 1:
-                        inferred_exp_type = chosen_parts[0]
-                    else:
-                        inferred_exp_type = ""
+                    inferred_exp_type = Path(chosen).name
                     if inferred_exp_type:
                         name_edit.setText(inferred_exp_type)
                         name_edit.setCursorPosition(0)
@@ -1037,8 +1026,8 @@ def getDATADIR(*args, **kwargs):
                     print(message)
                     try:
                         prompt = input(
-                            "Would you like pyspecdata to create this directory"
-                            " for you? [y/N]: "
+                            "Would you like pyspecdata to create this"
+                            " directory for you? [y/N]: "
                         ).strip()
                     except (EOFError, NotImplementedError):
                         # IPython's StdinNotImplementedError subclasses

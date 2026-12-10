@@ -342,7 +342,7 @@ def test_genconfig_with_qt(monkeypatch, tmp_path, request):
             lambda *args, **kwargs: "/tmp/alpha/beta"
         )
         autofill_row["browse_button"].click()
-        assert autofill_row["name_edit"].text() == "alpha/beta"
+        assert autofill_row["name_edit"].text() == "beta"
         assert autofill_row["name_edit"].cursor_position == 0
         assert autofill_row["path_edit"].text() == "/tmp/alpha/beta"
         stub_widgets.QFileDialog.getExistingDirectory = (
@@ -385,6 +385,7 @@ def test_genconfig_with_qt(monkeypatch, tmp_path, request):
     assert config.get("General", "data_directory") == "/tmp/data_dir"
     assert config.get("General", "qesr conversion") == "999"
     assert config.get("General", "new_variable") == "42"
+    assert config.get("ExpTypes", "beta") == "/tmp/alpha/beta"
     assert config.get("ExpTypes", "new_entry") == "/tmp/new_entry"
     assert (
         config.get("RcloneRemotes", "ag_processed_data")
