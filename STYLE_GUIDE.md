@@ -66,6 +66,19 @@ Choose the syntax according to what the selection means. The distinction is
   `d.ft("t", shift=True)` over `spectrum = d.C.ft("t", shift=True)` when the
   time-domain object is no longer needed. Plot or consume the earlier state
   before mutating it.
+- In a function, give the result its final name (e.g. `cumulant`) as soon as
+  it exists and transform that object step by step with in-place operators
+  (`/=`, `*=`, `**=`, `-=`) and in-place methods (`mean`, `run`). Add another
+  variable only for a genuinely different quantity that reordering the work
+  cannot avoid; do not name each intermediate stage (`steps`,
+  `steps_squared`, `step_sizes`, ...).
+- Use `run` for a NumPy function that has no native equivalent, passing the
+  function itself (`run(np.sqrt)`) rather than a lambda wrapping arithmetic
+  that nddata already supports (`d **= 2`, not `run(lambda x: x**2)`).
+  Use slicing arithmetic (`p["x", 1:] += d["x", :-1]`) rather than SciPy
+  filters for simple neighbour sums.
+- Pass plain values, not functions, to methods such as `add_noise`;
+  compute the value natively first (`d.add_noise(abs(d).max() / 10)`).
 - Chain related native operations when their return values support it and
   the expression remains readable. For example,
   `d.interp("t", new_grid).ft("t", shift=True)` describes one processing flow.
