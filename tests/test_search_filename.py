@@ -305,6 +305,37 @@ def test_search_filename_uses_zenodo_when_file_is_missing(
     assert calls == [("21041480", r"remote\.dat$", "remote_exp")]
 
 
+@pytest.mark.parametrize(
+    "rclone_path, detail",
+    [
+        (None, "rclone is unavailable"),
+        ("/mock/rclone", "No remote directory matches missing_exp"),
+    ],
+)
+def test_search_filename_reports_the_local_miss_first(
+    tmp_path, monkeypatch, rclone_path, detail
+):
+    directory = str(tmp_path) + os.path.sep
+    monkeypatch.setattr(load_files, "getDATADIR", lambda **kwargs: directory)
+    monkeypatch.setattr(load_files, "which", lambda _: rclone_path)
+
+    def fail_remote_search(*args):
+        assert rclone_path is not None, "rclone should have been skipped"
+        raise ValueError("No remote directory matches missing_exp")
+
+    monkeypatch.setattr(load_files, "rclone_search", fail_remote_search)
+
+    with pytest.raises(FileNotFoundError) as exc_info:
+        load_files.search_filename("missing.h5", "missing_exp")
+
+    first_line, remote_detail = str(exc_info.value).split("\n", 1)
+    assert first_line == (
+        f"No file matching 'missing.h5' in {directory!r} "
+        "(exp_type 'missing_exp')."
+    )
+    assert detail in remote_detail
+
+
 def test_search_filename_passes_raw_regex_to_rclone(tmp_path, monkeypatch):
     empty_dir = tmp_path / "empty"
     empty_dir.mkdir()
@@ -325,8 +356,9 @@ def test_search_filename_passes_raw_regex_to_rclone(tmp_path, monkeypatch):
 
     monkeypatch.setattr(load_files, "getDATADIR", fake_getdatadir)
     monkeypatch.setattr(load_files, "rclone_search", fake_rclone)
+    monkeypatch.setattr(load_files, "which", lambda _: "/mock/rclone")
 
-    with pytest.raises(RuntimeError):
+    with pytest.raises(FileNotFoundError, match="No file matching"):
         load_files.search_filename(
             r"delta$", "missing_exp", print_result=False
         )

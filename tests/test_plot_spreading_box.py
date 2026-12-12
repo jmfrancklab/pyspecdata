@@ -61,3 +61,26 @@ def test_plot_spreading_box_spreads_fixed_pigment():
     np.testing.assert_allclose(boxes_other.get_facecolor()[[0, 2, 4], 3], 0.5)
     np.testing.assert_allclose(boxes.get_facecolor()[:, 3], alpha)
     plt.close("all")
+
+
+def test_plot_spreading_box_keeps_size_when_saved():
+    """Like a line width, the baseline square keeps its size relative to
+    the axes when the figure is saved at another resolution."""
+    import io
+
+    nddata = load_module("core", use_real_pint=True).nddata
+    d = nddata(r_[1.0, 2.0, 1.5], "t").setaxis("t", r_[0:2:3j])
+    fig, ax = plt.subplots(dpi=100)
+    boxes = d.plot_spreading_box(ax=ax)
+
+    def size():
+        corners = boxes.get_paths()[0].vertices[:4]
+        return np.ptp(corners, axis=0)
+
+    fig.canvas.draw()
+    on_screen = size()
+    for fmt, dpi in [("png", 300), ("png", 50), ("pdf", None)]:
+        # the boxes keep the vertices from the last drawing: the saved one
+        fig.savefig(io.BytesIO(), format=fmt, dpi=dpi)
+        np.testing.assert_allclose(size(), on_screen)
+    plt.close("all")

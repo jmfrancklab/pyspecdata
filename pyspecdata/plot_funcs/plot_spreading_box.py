@@ -10,8 +10,10 @@ from matplotlib.colors import to_rgba
 class SpreadingBoxes(PolyCollection):
     """Boxes that keep the amount of pigment per point fixed.
 
-    Each point starts from a baseline square whose side is *min_pixels*
-    pixels on screen (found from the display transform).  Along any
+    Each point starts from a baseline square whose side is *min_points*
+    points (like a line width, a physical size, so the square keeps its
+    size relative to the axes when the figure is saved at another
+    resolution).  Along any
     direction with an error σ, the box is widened to 2σ when that is larger
     than the baseline.  Each point is given an amount of pigment that would
     cover the baseline square *base_alpha* times over, and the opacity is
@@ -31,8 +33,8 @@ class SpreadingBoxes(PolyCollection):
         The error (σ) of each point along x and along y, in data units.
     color :
         Any matplotlib color.
-    min_pixels : float
-        Side of the baseline square, in pixels.
+    min_points : float
+        Side of the baseline square, in points.
     base_alpha : float
         Amount of pigment for each point, in units of the amount needed to
         make the baseline square fully opaque.
@@ -46,7 +48,7 @@ class SpreadingBoxes(PolyCollection):
         x_error,
         y_error,
         color,
-        min_pixels=3,
+        min_points=2.16,
         base_alpha=5,
         **kwargs,
     ):
@@ -56,7 +58,7 @@ class SpreadingBoxes(PolyCollection):
         self._x_error = x_error
         self._y_error = y_error
         self._base_rgba = np.array(to_rgba(color))
-        self._min_pixels = min_pixels
+        self._min_points = min_points
         self._base_alpha = base_alpha
 
     def _update_boxes(self):
@@ -64,12 +66,14 @@ class SpreadingBoxes(PolyCollection):
         assert (
             ax.get_xscale() == "linear" and ax.get_yscale() == "linear"
         ), "spreading boxes need linear axes"
-        # the baseline square, converted from pixels to data units along x
-        # and y at the same time
+        # the baseline square, converted from points to pixels at the
+        # resolution of this drawing (savefig sets figure.dpi to that of
+        # the output), and then to data units along x and y at once
+        pixels = self._min_points * self.figure.dpi / 72
         baseline = np.abs(
             np.diff(
                 ax.transData.inverted().transform(
-                    [[0.0, 0.0], [self._min_pixels, self._min_pixels]]
+                    [[0.0, 0.0], [pixels, pixels]]
                 ),
                 axis=0,
             )[0]
@@ -101,7 +105,10 @@ def plot_spreading_box(
 
     Think of using the same amount of pigment for every point, and spreading
     it out over an area that is governed by the error.  A point with no (or
-    small) error is drawn as a small square, *min_pixels* pixels on a side.
+    small) error is drawn as a small square, *min_pixels* pixels on a side
+    as the figure is shown on screen.  Like a line width, the square keeps
+    its size relative to the axes when the figure is saved at another
+    resolution.
     If the data have an error σ, the box grows to a height of 2σ when that
     exceeds the square; if the coordinate has an error, the box grows to a
     width of 2σ in the same way.
@@ -125,7 +132,8 @@ def plot_spreading_box(
     *args :
         Passed to :func:`~pyspecdata.plot` (*e.g.* a format string).
     min_pixels : float
-        Side of the baseline square, in pixels.
+        Side of the baseline square, in pixels at the figure's on-screen
+        resolution (``figure.dpi`` when this is called).
     ax : matplotlib Axes, optional
         Axes to draw on (default: current axes).
     base_alpha : float
@@ -169,7 +177,7 @@ def plot_spreading_box(
         _error_or_zero(self.get_error(dimname), len(centers)) * x_scale,
         _error_or_zero(self.get_error(), len(centers)) * y_scale,
         line.get_color(),
-        min_pixels=min_pixels,
+        min_points=min_pixels * 72 / ax.figure.dpi,
         base_alpha=base_alpha,
         label=kwargs.get("label"),
     )

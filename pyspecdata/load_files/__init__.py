@@ -2,8 +2,8 @@ r"""This subpackage holds all the routines for reading raw data in proprietary
 formats.
 It's intended to be accessed entirely through the function :func:`find_file`,
 which uses :mod:`~pyspecdata.datadir` to search for the filename, then
-automatically identifies the file type and calls the appropriate module to load the data into
-an nddata.
+automatically identifies the file type and calls the appropriate module to
+load the data into an nddata.
 
 Currently, Bruker file formats (both ESR and NMR), CIQTEK JSON EPR files, and
 (at least some earlier iteration) of Magritek file formats are supported.
@@ -30,6 +30,7 @@ from numpy import r_
 from builtins import any  # numpy has an "any" function, which is very annoying
 import warnings, os, h5py, re
 from zipfile import ZipFile, is_zipfile
+from shutil import which
 import logging
 
 logger = logging.getLogger("pyspecdata.load_files")
@@ -180,19 +181,26 @@ def search_filename(
 
     files = look_inside(directory)
     logger.debug(strm("look_inside found the files", files))
-    if (files is None or len(files) == 0) and zenodo is not None:
-        zenodo_download(zenodo, searchstring, exp_type=exp_type)
-    elif (files is None or len(files) == 0) and zenodo is None:
-        cmd = rclone_search(searchstring, exp_type, directory)
-    files = look_inside(directory)
-    if files is None or len(files) == 0:
-        raise RuntimeError(
-            "even after rclone_search:\n"
-            + cmd
-            + "\nI "
-            "can't find this file!\n"
-            f"file search string: {searchstring}\n"
-            f"exp type: {exp_type}\n"
+    # {{{ report the local miss first when the remote fallback cannot help
+    if not files:
+        if zenodo is not None:
+            zenodo_download(zenodo, searchstring, exp_type=exp_type)
+            remote_detail = f"No matching file after Zenodo download {zenodo}."
+        elif which("rclone") is None:
+            remote_detail = "Remote search skipped: rclone is unavailable."
+        else:
+            try:
+                cmd = rclone_search(searchstring, exp_type, directory)
+            except (OSError, RuntimeError, ValueError) as exc:
+                remote_detail = f"rclone search failed: {exc}"
+            else:
+                remote_detail = f"No matching file after running:\n{cmd}"
+        files = look_inside(directory)
+    # }}}
+    if not files:
+        raise FileNotFoundError(
+            f"No file matching {searchstring!r} in {directory!r} "
+            f"(exp_type {exp_type!r}).\n{remote_detail}"
         )
     else:
         if len(files) > 1:
@@ -436,6 +444,9 @@ def find_file(
     )
     # search_filename will raise an error if it can't find anything even after
     # checking remotely
+    # E-scan/WinEPR writes a .lag file next to the .spc/.par pair; it isn't
+    # needed to load the spectrum, so ignore it
+    files = [j for j in files if not j.lower().endswith(".lag")]
     data = None
     while data is None and len(files) > 0:
         filename = files.pop(-1)

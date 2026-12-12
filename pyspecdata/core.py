@@ -102,7 +102,6 @@ else:
 # it gives weird figures in the pdf
 plt.rc("image", aspect="auto", interpolation="nearest")
 # rcParams['text.usetex'] = True
-plt.rc("font", family="Arial")  # I need this to render unicode
 plt.rcParams["xtick.direction"] = "out"
 plt.rcParams["ytick.direction"] = "out"
 # rcParams['ytick.major.size'] = 12
@@ -4716,7 +4715,7 @@ class nddata(object):
 
         """
         if isinstance(intensity, type(emptyfunction)):
-            intensity = intensity(lambda x: self.data)
+            intensity = intensity(self.data)
         return_complex = np.iscomplexobj(self.data)
         if return_complex:
             self.data += intensity * np.random.normal(
@@ -6266,12 +6265,10 @@ class nddata(object):
     def __setitem__(self, key, val):
         righterrors = None
         logger.debug(strm("key", key))
-        if isinstance(key, nddata):
-            logger.debug("initially, rightdata appears to be nddata")
-            _, B = self.aligndata(key)
-            key = B.data  # now the next part will handle this
-        elif isinstance(key, np.ndarray):  # if selector is an np.ndarray
-            logger.debug("initially, rightdata appears to be np.ndarray")
+        if isinstance(key, (nddata, np.ndarray)):  # a logical mask
+            if isinstance(key, nddata):
+                _, key = self.aligndata(key)  # aligned to self
+                key = key.data
             if key.dtype is not np.dtype("bool"):
                 raise ValueError(
                     "I don't know what to do with an np.ndarray subscript that"
